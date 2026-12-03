@@ -1,0 +1,33 @@
+# Dependências
+node_modules/
+.pnpm-store/
+
+# Build / artefatos
+dist/
+build/
+src-tauri/target/
+src-tauri/gen/
+
+# Dados locais do aplicativo (nunca versionar)
+data/*.db
+data/backups/
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Logs e temporários
+*.log
+npm-debug.log*
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

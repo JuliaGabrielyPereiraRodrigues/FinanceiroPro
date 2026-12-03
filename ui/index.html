@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Financeiro Premium</title>
+    
+    <!-- CSP da aplicacao (mantida tambem em tauri.conf.json) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'">
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+    <!-- Loading screen -->
+    <div id="loading-screen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Carregando Finanças Pro...</div>
+    </div>
+
+    <div class="app">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">Finanças</div>
+            <button class="nav-btn active" onclick="showPage('dashboard', event)">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </button>
+            <button class="nav-btn" onclick="showPage('contas', event)">
+                <i data-lucide="wallet"></i> Contas
+            </button>
+            <button class="nav-btn" onclick="showPage('extrato', event)">
+                <i data-lucide="list"></i> Extrato
+            </button>
+            <button class="nav-btn" onclick="showPage('cartoes', event)">
+                <i data-lucide="credit-card"></i> Cartões
+            </button>
+            <button class="nav-btn" onclick="showPage('faturas', event)">
+                <i data-lucide="file-text"></i> Faturas
+            </button>
+            <button class="nav-btn" onclick="showPage('relatorios', event)">
+                <i data-lucide="bar-chart-3"></i> Relatórios
+            </button>
+            <button class="nav-btn" onclick="criarBackup()">
+                <i data-lucide="save"></i> Backup
+            </button>
+        </nav>
+
+        <!-- Main -->
+        <main class="main">
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="page active">
+                <h1>Dashboard</h1>
+                
+                <div class="cards">
+                    <div class="card blue">
+                        <div class="card-icon">
+                            <i data-lucide="wallet"></i>
+                        </div>
+                        <div class="label">Saldo Total</div>
+                        <div class="value" id="saldoTotal">R$ 0,00</div>
+                    </div>
+                    <div class="card green">
+                        <div class="card-icon">
+                            <i data-lucide="trending-up"></i>
+                        </div>
+                        <div class="label">Receitas de Hoje</div>
+                        <div class="value" id="receitasHoje">R$ 0,00</div>
+                    </div>
+                    <div class="card red">
+                        <div class="card-icon">
+                            <i data-lucide="trending-down"></i>
+                        </div>
+                        <div class="label">Despesas de Hoje</div>
+                        <div class="value" id="despesasHoje">R$ 0,00</div>
+                    </div>
+                    <div class="card orange">
+                        <div class="card-icon">
+                            <i data-lucide="activity"></i>
+                        </div>
+                        <div class="label">Resultado do Dia</div>
+                        <div class="value" id="resultado">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="box chart-box">
+                        <h2><i data-lucide="pie-chart"></i> Gastos por Categoria (Hoje)</h2>
+                        <canvas id="chartCategorias"></canvas>
+                    </div>
+                    <div class="box chart-box">
+                        <h2><i data-lucide="bar-chart-2"></i> Receitas vs Despesas (Hoje)</h2>
+                        <canvas id="chartComparativo"></canvas>
+                    </div>
+                </div>
+
+                <button class="btn-fab" onclick="openNovoLancamento()" title="Novo Lançamento">+</button>
+            </section>
+
+            <!-- CONTAS -->
+            <section id="contas" class="page">
+                <div class="header">
+                    <h1>Contas</h1>
+                    <button class="btn-primary" onclick="openContaModal()">
+                        <i data-lucide="plus"></i> Nova Conta
+                    </button>
+                </div>
+                <div id="listaContas" class="contas-grid"></div>
+            </section>
+
+            <!-- EXTRATO -->
+            <section id="extrato" class="page">
+                <h1>Extrato Completo</h1>
+                <div class="box">
+                    <div class="filtros">
+                        <div class="filtro-group">
+                            <label>Mês</label>
+                            <select id="filtroMes" onchange="carregarExtrato()">
+                                <option value="">Todos os Meses</option>
+                            </select>
+                        </div>
+                        <div class="filtro-group">
+                            <label>Tipo</label>
+                            <select id="filtroTipo" onchange="carregarExtrato()">
+                                <option value="">Todos os Tipos</option>
+                                <option value="receita">Receitas</option>
+                                <option value="despesa">Despesas</option>
+                                <option value="cartao">Compras no Cartão</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="listaExtrato" class="extrato-list"></div>
+                </div>
+            </section>
+
+            <!-- CARTÕES -->
+            <section id="cartoes" class="page">
+                <div class="header">
+                    <h1>Cartões de Crédito</h1>
+                    <button class="btn-primary" onclick="openCartaoModal()">
+                        <i data-lucide="plus"></i> Novo Cartão
+                    </button>
+                </div>
+                <div id="listaCartoes" class="cartoes-grid"></div>
+            </section>
+
+            <!-- FATURAS -->
+            <section id="faturas" class="page">
+                <h1>Faturas</h1>
+                <div class="box info-box">
+                    <div class="info-header">
+                        <i data-lucide="info"></i>
+                        <strong>Como funciona o pagamento da fatura?</strong>
+                    </div>
+                    <ul>
+                        <li>O cartão usa sempre o valor total das compras (mesmo parceladas) no limite.</li>
+                        <li>Quando você paga a fatura com uma conta, o saldo dessa conta diminui e o limite do cartão é liberado.</li>
+                        <li>O relatório mensal considera o valor da fatura do mês (não cada compra separada).</li>
+                    </ul>
+                </div>
+                <div id="listaFaturas" class="faturas-list"></div>
+            </section>
+
+            <!-- RELATÓRIOS -->
+            <section id="relatorios" class="page">
+                <h1>Relatórios</h1>
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('mensal', event)">
+                        <i data-lucide="calendar"></i> Mês Atual
+                    </button>
+                    <button class="tab" onclick="showTab('anual', event)">
+                        <i data-lucide="calendar-range"></i> Ano
+                    </button>
+                </div>
+                
+                <div id="tabMensal" class="tab-content active">
+                    <div class="relatorios-grid">
+                        <div class="box relatorio-resumo">
+                            <h2><i data-lucide="file-text"></i> Resumo Mensal</h2>
+                            <div id="resumoMensal"></div>
+                        </div>
+                        <div class="box chart-box">
+                            <h2><i data-lucide="bar-chart"></i> Gráfico Mensal</h2>
+                            <canvas id="chartMensal"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="tabAnual" class="tab-content">
+                    <div class="relatorios-grid">
+                        <div class="box relatorio-resumo">
+                            <h2><i data-lucide="file-text"></i> Resumo Anual</h2>
+                            <div id="resumoAnual"></div>
+                        </div>
+                        <div class="box chart-box">
+                            <h2><i data-lucide="line-chart"></i> Gráfico Anual</h2>
+                            <canvas id="chartAnual"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: Novo Lançamento -->
+    <div id="modalLancamento" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i data-lucide="plus-circle"></i> Novo Lançamento</h2>
+                <button class="close-btn" aria-label="Fechar" onclick="closeModal('modalLancamento')">&times;</button>
+            </div>
+            <div class="tipo-lancamento">
+                <button class="tipo-btn active" data-tipo="receita" onclick="selecionarTipo('receita', event)">
+                    <i data-lucide="trending-up"></i> Receita
+                </button>
+                <button class="tipo-btn" data-tipo="despesa" onclick="selecionarTipo('despesa', event)">
+                    <i data-lucide="trending-down"></i> Despesa
+                </button>
+                <button class="tipo-btn" data-tipo="cartao" onclick="selecionarTipo('cartao', event)">
+                    <i data-lucide="credit-card"></i> Cartão
+                </button>
+            </div>
+            <form id="formLancamento" onsubmit="salvarLancamento(event)">
+                <input type="hidden" id="tipoLancamento" name="tipoLancamento" value="receita">
+
+                <label>Data</label>
+                <input type="date" id="data" name="data" required>
+
+                <label>Descrição</label>
+                <input type="text" id="descricao" name="descricao" placeholder="Ex: Salário" required>
+
+                <label>Valor</label>
+                <input type="number" id="valor" name="valor" step="0.01" placeholder="0.00" required>
+
+                <div id="camposConta">
+                    <label>Conta</label>
+                    <select id="conta_id" name="conta_id" required></select>
+                </div>
+
+                <div id="camposCategoria">
+                    <label>Categoria</label>
+                    <select id="categoria_id" name="categoria_id" required></select>
+                </div>
+
+                <div id="camposCartao" style="display:none">
+                    <label>Cartão</label>
+                    <select id="cartao_id" name="cartao_id"></select>
+
+                    <label>Parcelas</label>
+                    <input type="number" id="parcelas" name="parcelas" min="1" max="24" value="1">
+                </div>
+
+                <div id="campoRecorrente" style="display:none">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="recorrente" name="recorrente">
+                        <span>Despesa recorrente todo mês</span>
+                    </label>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modalLancamento')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Nova Conta -->
+    <div id="modalConta" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2><i data-lucide="wallet"></i> Nova Conta</h2>
+                <button class="close-btn" aria-label="Fechar" onclick="closeModal('modalConta')">&times;</button>
+            </div>
+            <form onsubmit="salvarConta(event)">
+                <label>Nome da Conta</label>
+                <input type="text" id="nomeConta" placeholder="Ex: Conta Corrente" required>
+
+                <label>Tipo</label>
+                <select id="tipoConta" required>
+                    <option value="corrente">Conta Corrente</option>
+                    <option value="carteira">Carteira</option>
+                </select>
+
+                <label>Saldo Inicial</label>
+                <input type="number" id="saldoConta" step="0.01" value="0" required>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modalConta')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Novo Cartão -->
+    <div id="modalCartao" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="tituloCartao"><i data-lucide="credit-card"></i> Novo Cartão</h2>
+                <button class="close-btn" aria-label="Fechar" onclick="closeModal('modalCartao')">&times;</button>
+            </div>
+            <form onsubmit="salvarCartao(event)">
+                <input type="hidden" id="editCartaoId">
+                
+                <label>Nome do Cartão</label>
+                <input type="text" id="nomeCartao" placeholder="Ex: Nubank" required>
+
+                <label>Limite (opcional)</label>
+                <input type="number" id="limiteCartao" step="0.01" placeholder="0.00">
+
+                <label>Dia de Fechamento</label>
+                <input type="number" id="fechamentoCartao" min="1" max="31" required>
+
+                <label>Dia de Vencimento</label>
+                <input type="number" id="vencimentoCartao" min="1" max="31" required>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('modalCartao')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmação -->
+    <div id="modalConfirm" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-box small">
+            <div class="modal-header">
+                <h2 id="confirmTitle">Confirmação</h2>
+                <button class="close-btn" aria-label="Fechar" onclick="closeModal('modalConfirm')">&times;</button>
+            </div>
+            <p id="confirmMessage" style="margin: 20px 0; color: #64748b; font-size: 15px;"></p>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="confirmCancel">Cancelar</button>
+                <button type="button" class="btn-primary" id="confirmOk">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dependencias externas empacotadas localmente (funciona offline) -->
+    <script src="vendor/chart.umd.min.js"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <!-- Aplicacao. Scripts classicos compartilham o escopo global; a ordem importa. -->
+    <script src="calculos.js"></script>
+    <script src="nucleo.js"></script>
+    <script src="ui-base.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="contas.js"></script>
+    <script src="cartoes.js"></script>
+    <script src="lancamentos.js"></script>
+    <script src="extrato.js"></script>
+    <script src="faturas.js"></script>
+    <script src="relatorios.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

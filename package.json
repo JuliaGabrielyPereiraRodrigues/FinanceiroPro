@@ -1,0 +1,28 @@
+{
+  "name": "financas-pro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicativo desktop de finanças pessoais (Tauri + Rust + SQLite)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "npm run test:ui && npm run test:rust",
+    "test:ui": "node tests/calculos.test.js && node tests/integridade.test.js",
+    "test:rust": "cd src-tauri && cargo test",
+    "check:ui": "node --check ui/calculos.js && node --check ui/nucleo.js && node --check ui/ui-base.js && node --check ui/dashboard.js && node --check ui/contas.js && node --check ui/cartoes.js && node --check ui/lancamentos.js && node --check ui/extrato.js && node --check ui/faturas.js && node --check ui/relatorios.js && node --check ui/app.js"
+  },
+  "keywords": [
+    "financeiro",
+    "controle",
+    "dinheiro",
+    "tauri",
+    "rust",
+    "sqlite"
+  ],
+  "author": "Julia",
+  "license": "MIT",
+  "devDependencies": {
+    "@tauri-apps/cli": "^1.6.3"
+  }
+}
